@@ -1,6 +1,6 @@
 """Offline tests for the OpenAPI-driven registry (no network, no auth)."""
 
-from netcup_api.spec import Spec, _make_operation_id, load
+from netcup_api.spec import _make_operation_id, load
 
 
 def test_operation_id_generation():

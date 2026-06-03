@@ -205,6 +205,27 @@ class NetcupClient:
     def list_interfaces(self, server_id: str) -> Any:
         return self.request("GET", f"/api/v1/servers/{server_id}/interfaces")
 
+    # disks
+    def list_disks(self, server_id: str) -> Any:
+        return self.request("GET", f"/api/v1/servers/{server_id}/disks")
+
+    # images
+    def list_user_images(self) -> Any:
+        return self.request("GET", f"/api/v1/users/{self.user_id()}/images")
+
+    def list_image_flavours(self, server_id: str) -> Any:
+        return self.request("GET", f"/api/v1/servers/{server_id}/imageflavours")
+
+    # iso
+    def list_isos(self) -> Any:
+        return self.request("GET", f"/api/v1/users/{self.user_id()}/isos")
+
+    def get_attached_iso(self, server_id: str) -> Any:
+        return self.request("GET", f"/api/v1/servers/{server_id}/iso")
+
+    def list_server_isoimages(self, server_id: str) -> Any:
+        return self.request("GET", f"/api/v1/servers/{server_id}/isoimages")
+
 
 # -- helpers ---------------------------------------------------------------
 def _encode_body(body: Any) -> bytes:

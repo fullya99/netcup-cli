@@ -85,6 +85,19 @@ def _cell(v: Any) -> str:
     return str(v)
 
 
+def _human_size(n: Any, unit_factor: int = 1) -> str:
+    """Render a byte/MiB count as a human-readable size. unit_factor=2**20 for MiB inputs."""
+    try:
+        size = float(n) * unit_factor
+    except (TypeError, ValueError):
+        return _cell(n)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB", "PiB"):
+        if abs(size) < 1024.0:
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024.0
+    return f"{size:.1f} EiB"
+
+
 def run(fn) -> Any:
     try:
         return fn()
@@ -407,6 +420,95 @@ def user() -> None:
     """Show the current SCP user record."""
     c = _client()
     emit(run(lambda: c.request("GET", f"/api/v1/users/{c.user_id()}")))
+
+
+# ==========================================================================
+# disks
+# ==========================================================================
+@app.command("disks")
+def disks(server_id: str) -> None:
+    """List a server's disks."""
+    data = run(lambda: _client().list_disks(server_id))
+    rows = data if isinstance(data, list) else data.get("disks", data)
+    if _STATE["json"] or not isinstance(rows, list):
+        emit(rows)
+        return
+    table = Table(title="Disks")
+    for col in ("name", "allocation", "capacity", "storageDriver"):
+        table.add_column(col, overflow="fold")
+    for d in rows:
+        table.add_row(
+            _cell(d.get("name")),
+            _human_size(d.get("allocationInMiB"), 2 ** 20),
+            _human_size(d.get("capacityInMiB"), 2 ** 20),
+            _cell(d.get("storageDriver")),
+        )
+    console.print(table)
+
+
+# ==========================================================================
+# images
+# ==========================================================================
+images_app = typer.Typer(help="Custom images (uploads) and install flavours.", no_args_is_help=True)
+app.add_typer(images_app, name="images")
+
+
+@images_app.command("list")
+def images_list() -> None:
+    """List your uploaded custom images."""
+    data = run(lambda: _client().list_user_images())
+    _emit_s3(data, "Custom images")
+
+
+@images_app.command("flavours")
+def images_flavours(server_id: str) -> None:
+    """List install image flavours available for a server."""
+    data = run(lambda: _client().list_image_flavours(server_id))
+    rows = data if isinstance(data, list) else data
+    emit_table(rows, ["id", "name", "alias", "text"], "Image flavours")
+
+
+# ==========================================================================
+# iso
+# ==========================================================================
+iso_app = typer.Typer(help="ISO images: uploaded ISOs, attached ISO, available images.",
+                      no_args_is_help=True)
+app.add_typer(iso_app, name="iso")
+
+
+@iso_app.command("list")
+def iso_list() -> None:
+    """List your uploaded ISOs."""
+    data = run(lambda: _client().list_isos())
+    _emit_s3(data, "Uploaded ISOs")
+
+
+@iso_app.command("attached")
+def iso_attached(server_id: str) -> None:
+    """Show the ISO currently attached to a server."""
+    emit(run(lambda: _client().get_attached_iso(server_id)))
+
+
+@iso_app.command("available")
+def iso_available(server_id: str) -> None:
+    """List ISO images available to attach to a server."""
+    data = run(lambda: _client().list_server_isoimages(server_id))
+    rows = data if isinstance(data, list) else data
+    emit_table(rows, ["id", "name", "description", "architecture"], "Available ISO images")
+
+
+def _emit_s3(data: Any, title: str) -> None:
+    """Render an array of S3Object {key, sizeInB, lastModified} as a size table."""
+    rows = data if isinstance(data, list) else data.get("objects", data)
+    if _STATE["json"] or not isinstance(rows, list):
+        emit(rows)
+        return
+    table = Table(title=title)
+    for col in ("key", "size", "lastModified"):
+        table.add_column(col, overflow="fold")
+    for o in rows:
+        table.add_row(_cell(o.get("key")), _human_size(o.get("sizeInB")), _cell(o.get("lastModified")))
+    console.print(table)
 
 
 # ==========================================================================

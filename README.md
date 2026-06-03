@@ -65,6 +65,13 @@ netcup firewall policies
 netcup tasks list
 netcup metrics <serverId> cpu
 netcup interfaces <serverId>
+
+netcup disks <serverId>                     # disk table (sizes humanized)
+netcup images list                          # your uploaded custom images
+netcup images flavours <serverId>           # available install flavours
+netcup iso list                             # your uploaded ISOs
+netcup iso attached <serverId>              # ISO currently attached
+netcup iso available <serverId>             # ISO images available to attach
 ```
 
 Add `--json` / `-j` to any command for raw JSON output (great for scripting with `jq`).
