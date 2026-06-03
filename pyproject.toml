@@ -24,8 +24,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/achenais/netcup-cli"
-Issues = "https://github.com/achenais/netcup-cli/issues"
+Homepage = "https://github.com/fullya99/netcup-cli"
+Issues = "https://github.com/fullya99/netcup-cli/issues"
 
 [project.scripts]
 netcup = "netcup_api.cli:main"
