@@ -1,6 +1,15 @@
 """Offline tests for the OpenAPI-driven registry (no network, no auth)."""
 
+from netcup_api.auth import _absolutize
 from netcup_api.spec import _make_operation_id, load
+
+
+def test_absolutize_verification_uri():
+    base = "https://www.servercontrolpanel.de"
+    assert _absolutize("/realms/scp/device", "fb") == f"{base}/realms/scp/device"
+    assert _absolutize("https://h/p", "fb") == "https://h/p"
+    assert _absolutize("", "fallback") == "fallback"
+    assert _absolutize(None, "fallback") == "fallback"
 
 
 def test_operation_id_generation():
